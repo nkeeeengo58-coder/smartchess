@@ -1,0 +1,5 @@
+flowchart LR
+    Adapter[OpenAPIAdapter] -->|sync call| GeneratedAPI
+    GeneratedAPI -->|httpx request| RemoteServer
+    RemoteServer -->|http response| GeneratedAPI
+    GeneratedAPI -->|Model| Adapter

@@ -1,0 +1,94 @@
+%% ============================================================
+%% D4: Command / Control Sequences / 詳細シーケンス
+%% ============================================================
+sequenceDiagram
+  %% SmartChecker / i-Checker
+
+  autonumber
+
+  participant Host as Host PC (GUI)
+  participant RPi as Raspberry Pi (HIL Agent)
+  participant INV as Inverter (DUT)
+
+  %% ------------------------------------------------------------------
+  %% 1) Normal Operational Control (Route-A)
+  %% ------------------------------------------------------------------
+  rect rgb(245,245,245)
+    Note over Host,INV: Route-A / Normal Operation (Host → RPi → Inverter)
+
+    Host->>RPi: Send ControlCommand (corr_id, version, payload)
+    RPi->>RPi: Validate command (schema, range, mode)
+    alt Validation OK
+      RPi->>INV: Forward operational command
+      INV-->>RPi: Response / Status
+      RPi-->>Host: ACK + Status (corr_id)
+    else Validation NG
+      RPi-->>Host: NACK + Error (validation)
+    end
+  end
+
+  %% ------------------------------------------------------------------
+  %% 2) Direct Host-to-Inverter Modbus (Route-B, Exception)
+  %% ------------------------------------------------------------------
+  rect rgb(255,250,240)
+    Note over Host,INV: Route-B / Exception: Direct Modbus (Diagnostic/Commissioning Only)
+    Note over Host,INV: Must comply with Constitution C-ARCH-03 and must not interfere with Route-A
+
+    Host->>INV: Modbus Request (diagnostic/commissioning)
+    INV-->>Host: Modbus Response
+
+    Note over Host,INV: Logging/traceability for Route-B is required (who/when/what)
+  end
+
+  %% ------------------------------------------------------------------
+  %% 3) Stop Priority (Preemption)
+  %% ------------------------------------------------------------------
+  rect rgb(240,248,255)
+    Note over Host,INV: STOP Priority / Preemption (Route-A)
+
+    par Ongoing Operation
+      Host->>RPi: Send ControlCommand (continuous / periodic)
+      RPi->>INV: Forward operational commands
+    and Stop Request
+      Host->>RPi: Send STOP (corr_id)
+      RPi->>RPi: Prioritize STOP over non-stop commands
+      RPi->>INV: Forward STOP
+      INV-->>RPi: STOP ACK / Status
+      RPi-->>Host: STOP ACK + Status
+    end
+  end
+
+  %% ------------------------------------------------------------------
+  %% 4) Inverter Communication Failure (Route-A)
+  %% ------------------------------------------------------------------
+  rect rgb(255,240,245)
+    Note over Host,INV: Failure Handling: Inverter Communication Error (Route-A)
+
+    Host->>RPi: Send ControlCommand
+    RPi->>RPi: Validate command
+    RPi->>INV: Forward operational command
+    alt No response / timeout
+      RPi->>RPi: Detect failure (timeout)
+      RPi-->>Host: Error (inverter_comm_timeout) + Context
+      RPi->>RPi: Transition to defined safe state
+    else Explicit error response
+      INV-->>RPi: Error response
+      RPi-->>Host: Error (inverter_error) + Context
+    end
+  end
+
+  %% ------------------------------------------------------------------
+  %% 5) Host ↔ RPi Communication Loss (Route-A)
+  %% ------------------------------------------------------------------
+  rect rgb(250,250,250)
+    Note over Host,RPi: Failure Handling: Host↔RPi Link Loss
+
+    Host->>RPi: Send ControlCommand
+    alt Host loses connection
+      Note over RPi: No further commands received
+      RPi->>RPi: Apply link-loss policy
+      RPi->>RPi: Transition to defined safe state
+    else RPi loses connection
+      Host->>Host: Surface error to user
+    end
+  end

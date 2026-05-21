@@ -1,0 +1,17 @@
+classDiagram
+direction TB
+class MFPanelApp {
+    +_mfdiframe
+}
+class MFDOFrame {
+    +client: SmartCheckerClient
+    +_run_in_bg(fn, on_done)
+}
+class MFDIFrame {
+    +ws_app: WSApp
+    +on_status(data)
+}
+MFPanelApp --> MFDOFrame
+MFPanelApp --> MFDIFrame
+MFDOFrame --> SmartCheckerClient
+MFDIFrame --> WSApp

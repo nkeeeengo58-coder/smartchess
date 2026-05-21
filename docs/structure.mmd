@@ -1,0 +1,72 @@
+graph TD
+  docs["docs/"]
+  subgraph D00 ["00_constitution"]
+    D00a["Draft_251211_VGI-A25XX-XX_Rev0_i-Checker_Software要求仕様書.pdf"]
+    D00b["constitution.md"]
+  end
+
+  subgraph D01 ["01_requirements"]
+    D01a["pin_assignment/req_pin_assignment.md"]
+    D01b["system/req_system.md"]
+    subgraph D01c ["interfaces"]
+      D01c1["req_rpi_inverter_interface.md"]
+      D01c2["req_host_rpi_interface.md"]
+      D01c3["req_host_inverter_modbus_interface.md"]
+    end
+    D01d["logging/req_logging_trace.md"]
+    D01e["NFR/req_nfr.md"]
+  end
+
+  subgraph D02 ["02_specs"]
+    D02a["gui/specify.md"]
+  end
+
+  subgraph D03 ["03_design"]
+    subgraph D03a ["host"]
+      D03a1["design-host-gui.md"]
+    end
+    subgraph D03b ["architecture"]
+      D03b1["d2_connection_diagram.md"]
+      D03b2["design_overview.md"]
+    end
+  end
+
+  subgraph D04 ["04_api"]
+    D04a["api.md"]
+    D04b["openapi.yaml"]
+  end
+
+  subgraph D04a_arch ["04_architecture"]
+    A1["d4_command_sequence_design.md"]
+    A2["d4_command_sequences.mmd"]
+    A3["d4_command_sequence_discription.txt"]
+  end
+
+  subgraph D06 ["06_test"]
+    D06a["system/system-tests.md"]
+  end
+
+  subgraph D07 ["07_tools"]
+    D07a["tool_spec_current.md"]
+  end
+
+  subgraph Dsetup ["09_setup_rpi"]
+    Dsetup1["rpi_bootstrap_full_guide.md"]
+    Dsetup2["flask_venv_offline_guide.md"]
+    Dsetup3["pc_rpi_startup_flow_offline.md"]
+  end
+
+  subgraph D08 ["08_troubleshooting"]
+    D08a["md/rpi_offline_stability_runbook.md"]
+  end
+
+  docs --> D00
+  docs --> D01
+  docs --> D02
+  docs --> D03
+  docs --> D04
+  docs --> D04a_arch
+  docs --> D06
+  docs --> D07
+  docs --> Dsetup
+  docs --> D08

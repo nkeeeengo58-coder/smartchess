@@ -1,0 +1,5 @@
+flowchart LR
+    GUI -->|adapter.get_di| OpenAPIAdapter
+    OpenAPIAdapter -->|api_get_di sync| GeneratedAPI
+    GeneratedAPI -->|model instance| OpenAPIAdapter
+    OpenAPIAdapter -->|to_dict| GUI

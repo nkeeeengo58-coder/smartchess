@@ -1,0 +1,25 @@
+classDiagram
+    class LEDIndicator {
+        +__init__(self, parent, label)
+        +set_on(self, on)
+    }
+    class MFDOFrame {
+        +__init__(self, parent, base_url)
+        +_on_scale(self, v)
+        +_draw_preview(self)
+        +_run_in_bg(self, fn, *args, on_done)
+        +_do_apply(self)
+        +_do_start(self)
+        +_do_stop(self)
+        +_tick(self)
+    }
+    class MFDIFrame {
+        +__init__(self, parent, ws_url)
+        +on_status(self, data)
+        +_apply_status(self, data)
+        +stop(self)
+    }
+    class MFPanelApp {
+        +__init__(self, host, port)
+        +_on_close(self)
+    }

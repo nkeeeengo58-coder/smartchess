@@ -1,0 +1,6 @@
+flowchart LR
+    User[ユーザー] -->|操作| MFDOFrame
+    MFDOFrame -->|_run_in_bg -> REST| SmartCheckerClient
+    SmartCheckerClient <-->|HTTP| MockServer
+    MockServer -->|WS status.update| MFDIFrame
+    MFDIFrame -->|after| UI

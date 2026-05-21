@@ -1,0 +1,11 @@
+classDiagram
+    class LEDIndicator {
+        +__init__(self, parent, label)
+        +set_on(self, on)
+    }
+    class MFDIGUI {
+        +__init__(self, ws_url)
+        +on_status(self, data)
+        +_apply_status(self, data)
+        +_on_close(self)
+    }

@@ -1,0 +1,9 @@
+classDiagram
+    class DummyResponse {
+        +__init__(self, status_code)
+    }
+    class DummyWSApp {
+        +__init__(self, url, on_message, on_error, on_close, on_open)
+        +run_forever(self)
+        +close(self)
+    }

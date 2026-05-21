@@ -1,0 +1,5 @@
+flowchart LR
+    Client[GUI / tests] -->|POST /api/v1/modbus/read| MockServer
+    Client -->|PUT /api/v1/di/pending| MockServer
+    Client -->|WS connect /ws/v1| MockServerWS
+    MockServerWS -->|broadcast status.update| Client

@@ -1,0 +1,15 @@
+[Unit]
+Description=SmartChecker RPi Agent
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/Smartchecker/smartchess
+Environment=PATH=/home/pi/Smartchecker/smartchess/.venv/bin
+ExecStart=/home/pi/Smartchecker/smartchess/.venv/bin/python -m pi.rpi_service.main
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

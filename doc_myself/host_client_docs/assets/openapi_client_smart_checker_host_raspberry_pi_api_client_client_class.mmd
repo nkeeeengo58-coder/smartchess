@@ -1,0 +1,23 @@
+classDiagram
+    class Client {
+        +with_headers(self, headers)
+        +with_cookies(self, cookies)
+        +with_timeout(self, timeout)
+        +set_httpx_client(self, client)
+        +get_httpx_client(self)
+        +__enter__(self)
+        +__exit__(self, *args, **kwargs)
+        +set_async_httpx_client(self, async_client)
+        +get_async_httpx_client(self)
+    }
+    class AuthenticatedClient {
+        +with_headers(self, headers)
+        +with_cookies(self, cookies)
+        +with_timeout(self, timeout)
+        +set_httpx_client(self, client)
+        +get_httpx_client(self)
+        +__enter__(self)
+        +__exit__(self, *args, **kwargs)
+        +set_async_httpx_client(self, async_client)
+        +get_async_httpx_client(self)
+    }

@@ -1,0 +1,15 @@
+# get_di.py
+
+
+<!-- AUTO-API-START:get_di -->
+
+### Auto-generated API (from code)
+
+- Functions:
+  - `_get_kwargs()`
+  - `_parse_response(client, response)`
+  - `_build_response(client, response)`
+  - `sync_detailed(client)`
+  - `sync(client)`
+
+<!-- AUTO-API-END:get_di -->

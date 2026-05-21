@@ -1,0 +1,23 @@
+
+[Unit]
+Description=SmartChecker RPi Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yaskawa
+WorkingDirectory=/home/yaskawa/smartchecker-speckit
+# Run updater script on start (fetch, venv install)
+ExecStartPre=/bin/bash /home/yaskawa/smartchecker-speckit/pi/rpi_service/setup_andbuild.sh
+ExecStart=/home/yaskawa/smartchecker-speckit/pi/rpi_service/.venv/bin/python -m pi.rpi_service.main
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Environment
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

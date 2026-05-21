@@ -8,7 +8,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/smartchessguiapp/smartchess.git"
+  "url": "git+https://github.com/nkeeeengo58-coder/smartchecker-speckit.git"
   },
   "keywords": [
     "synchronize",
@@ -18,9 +18,9 @@
   "author": "Smartchess Guiapp",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/smartchessguiapp/smartchess/issues"
+  "url": "https://github.com/nkeeeengo58-coder/smartchecker-speckit/issues"
   },
-  "homepage": "https://github.com/smartchessguiapp/smartchess#readme",
+  "homepage": "https://github.com/nkeeeengo58-coder/smartchecker-speckit#readme",
   "dependencies": {
     "@types/node": "^9.4.6",
     "dateformat": "^3.0.3",

@@ -1,0 +1,7 @@
+flowchart LR
+    GUI[GUI / sample app] -->|HTTP POST /api/v1/modbus/read| SmartCheckerClient
+    GUI -->|WS connect| SmartCheckerClientWS[WebSocket]
+    SmartCheckerClient -->|requests.post/get| RemoteServer
+    RemoteServer -->|JSON response| SmartCheckerClient
+    SmartCheckerClientWS <-->|status.update| RemoteServerWS
+    RemoteServerWS -->|broadcast| GUI

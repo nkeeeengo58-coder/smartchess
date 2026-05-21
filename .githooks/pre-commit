@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# pre-commit hook: sync docs from code, stage changes
+set -e
+ROOT="$(git rev-parse --show-toplevel)"
+PYTHON="$(command -v python3 || command -v python)"
+if [ -z "$PYTHON" ]; then
+  echo "Python not found in PATH; skipping doc sync" >&2
+  exit 0
+fi
+
+echo "[pre-commit] Syncing docs from code..."
+MODIFIED=$($PYTHON "$ROOT/tools/sync_docs.py") || true
+if [ -n "$MODIFIED" ]; then
+  echo "[pre-commit] Docs updated; staging changes:" >&2
+  echo "$MODIFIED" >&2
+  # stage each modified path safely (handles spaces)
+  echo "$MODIFIED" | while IFS= read -r p; do
+    git add -- "$p" || true
+  done
+else
+  echo "[pre-commit] No doc changes" >&2
+fi
+
+exit 0

@@ -1,0 +1,9 @@
+# udev rule: bind YASKAWA USB device to usbserial_generic on add
+# Installs a one-time new_id to trigger the generic usbserial driver when
+# the device is plugged or on boot hotplug events.
+#
+# Note: This is a pragmatic workaround for devices whose CDC-ACM probe fails
+# (Zero length descriptor). It uses the generic converter; kernel messages may
+# advise upstream driver changes.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="137c", ATTR{idProduct}=="0402", \
+  RUN+="/bin/sh -c 'echo 137c 0402 > /sys/bus/usb-serial/drivers/usbserial_generic/new_id 2>/dev/null || true'"

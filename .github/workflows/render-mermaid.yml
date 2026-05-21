@@ -1,0 +1,50 @@
+name: Render Mermaid diagrams
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'doc_myself/host_client_docs/assets/**.mmd'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install mermaid-cli
+        run: npm install -g @mermaid-js/mermaid-cli@10 || true
+
+      - name: Create output dir
+        run: mkdir -p doc_myself/host_client_docs/assets/svg
+
+      - name: Prepare puppeteer config to disable sandbox
+        run: |
+          cat > doc_myself/host_client_docs/assets/puppeteer-config.json <<'JSON'
+          {"args":["--no-sandbox","--disable-setuid-sandbox"]}
+          JSON
+
+      - name: Render .mmd files to SVG
+        run: |
+          set -e
+          for f in doc_myself/host_client_docs/assets/*.mmd; do
+            out="${f%.mmd}.svg"
+            echo "Rendering $f -> $out"
+            npx --yes mmdc -i "$f" -o "$out" --puppeteerConfigFile doc_myself/host_client_docs/assets/puppeteer-config.json || echo "render failed for $f"
+          done
+
+      - name: Upload rendered diagrams
+        uses: actions/upload-artifact@v4
+        with:
+          name: mermaid-svgs
+          path: doc_myself/host_client_docs/assets/*.svg

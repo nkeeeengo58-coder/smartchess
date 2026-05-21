@@ -1,0 +1,46 @@
+name: Pytest and upload reports
+
+on:
+  push:
+    branches: [ gui-reorg-merge-main, main ]
+  pull_request:
+    branches: [ gui-reorg-merge-main, main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # Install common test/runtime deps used by the test suite
+          pip install pytest requests responses websocket-client aiohttp attrs httpx
+          # If the repository exposes a local package like `host_client`, install it editable
+          # so imports such as `from host_client.client import ...` resolve during tests.
+          if [ -d host_client ]; then python -m pip install -e host_client || true; fi
+
+      - name: Run tests (produce JUnit XML)
+        run: |
+          pytest --junitxml=reports/unit/junit_mf_tab_tk.xml -q
+
+      - name: Upload JUnit XML artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-mf-tab-tk
+          path: reports/unit/junit_mf_tab_tk.xml
+
+      - name: Upload human-readable test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-md
+          path: reports/unit/test_results_mf_tab_tk.md

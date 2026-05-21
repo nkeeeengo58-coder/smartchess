@@ -1,0 +1,186 @@
+```mermaid.stateDiagram
+stateDiagram-v2
+direction LR
+
+%% Scope / スコープ:
+%% - Models local components: UI (App), Worker (SineDacThread), DiBank.
+%% - 本図は主に UI（アプリケーション）、SineDacThread（ワーカー）、DiBank のローカル状態を表します。
+%% - External/networked flows (Host -> RPi -> INV) are modeled in D4 documents; external events are treated here as inputs mapped to local transitions.
+
+%% =========================================================
+%% SmartChecker D5: State Machine
+%% - Target: UI(App) + Worker(SineDacThread)
+%% - Focus: allowed operations, transitions, and safety rules
+%% =========================================================
+
+[*] --> BOOT : app_start
+
+state BOOT {
+  [*] --> INIT_HW : create(App)\ncreate(SineDacThread)\ncreate(DiBank)
+  INIT_HW --> INIT_UI : ui_constructed
+  INIT_UI --> READY : after(100)\nstatus_update_loop_start
+}
+
+READY --> READY : update_status_tick / get_status()
+
+%% ============================
+%% DI control (logical) states
+%% ============================
+state "DI" as DI_REGION {
+  direction TB
+  DI_IDLE : DI pending==actual\n(no pending change)
+  DI_PENDING : DI pending changed\n(not applied)
+  DI_APPLIED : DI actual updated\n(byte sent to thread)
+
+  DI_IDLE --> DI_PENDING : toggle_DI_checkbox / DiBank.set_pending()
+  DI_PENDING --> DI_PENDING : toggle_DI_checkbox / DiBank.set_pending()
+  DI_APPLIED --> DI_PENDING : toggle_DI_checkbox / DiBank.set_pending()
+
+  DI_PENDING --> DI_APPLIED : press_START_DI\n/ DiBank.apply_pending()\n/ update_di_byte(actual_to_byte)
+  DI_IDLE --> DI_APPLIED : press_START_DI\n/ DiBank.apply_pending()\n/ update_di_byte(actual_to_byte)
+
+  DI_PENDING --> DI_APPLIED : press_STOP_DI\n/ DiBank.all_off()\n/ update_di_byte(0x00)
+  DI_IDLE --> DI_APPLIED : press_STOP_DI\n/ DiBank.all_off()\n/ update_di_byte(0x00)
+  DI_APPLIED --> DI_APPLIED : press_STOP_DI\n/ DiBank.all_off()\n/ update_di_byte(0x00)
+}
+
+READY --> DI_REGION : (parallel region)\nDI always available
+
+%% ====================================
+%% Output control (DAC / Ramp) states
+%% ====================================
+state "OUTPUT" as OUT_REGION {
+  direction TB
+
+  OUT_IDLE : target_freq=0\noutput enabled but 0V\n(or disabled)
+  OUT_RAMP_UP : ramp_active\ncur -> cmd
+  OUT_RUNNING : ramp_inactive\ncur==target>0
+  OUT_RAMP_DOWN : ramp_active\ncur -> 0
+  OUT_ERROR : output_inhibited\nneeds user recovery
+
+  %% -- Normal command path --
+  OUT_IDLE --> OUT_RAMP_UP : press_RUN [valid_input]\n/ set_command(freq, acc)\n/ run()
+  OUT_RUNNING --> OUT_RAMP_UP : press_RUN [valid_input]\n/ set_command(freq, acc)\n/ run()\n(note: retarget ramp)
+  OUT_RAMP_UP --> OUT_RAMP_UP : press_RUN [valid_input]\n/ set_command(freq, acc)\n/ run()\n(note: retarget ramp)
+  OUT_RAMP_DOWN --> OUT_RAMP_UP : press_RUN [valid_input]\n/ set_command(freq, acc)\n/ run()
+
+  %% -- Stop path --
+  OUT_RUNNING --> OUT_RAMP_DOWN : press_STOP [valid_input]\n/ set_command(freq, acc)\n/ stop()\n(note: uses acc time)
+  OUT_RAMP_UP --> OUT_RAMP_DOWN : press_STOP [valid_input]\n/ set_command(freq, acc)\n/ stop()
+  OUT_RAMP_DOWN --> OUT_RAMP_DOWN : press_STOP [valid_input]\n/ set_command(freq, acc)\n/ stop()
+
+  %% -- Ramp completion (internal) --
+  OUT_RAMP_UP --> OUT_RUNNING : ramp_complete [target>0]
+  OUT_RAMP_DOWN --> OUT_IDLE : ramp_complete [target==0]
+
+  %% -- Parameter errors at UI level --
+  OUT_IDLE --> OUT_IDLE : press_RUN [invalid_input]\n/ showerror
+  OUT_RUNNING --> OUT_RUNNING : press_RUN [invalid_input]\n/ showerror
+  OUT_RAMP_UP --> OUT_RAMP_UP : press_RUN [invalid_input]\n/ showerror
+  OUT_RAMP_DOWN --> OUT_RAMP_DOWN : press_STOP [invalid_input]\n/ showerror
+
+  %% -- Output enable/disable (optional, future) --
+  OUT_IDLE --> OUT_IDLE : enable_output(false)\n/ output inhibited
+  OUT_RUNNING --> OUT_IDLE : enable_output(false)\n/ force 0V
+
+  %% -- Hardware/SPI failures (conceptual) --
+  OUT_IDLE --> OUT_ERROR : spi_fault_detected
+  OUT_RUNNING --> OUT_ERROR : spi_fault_detected
+  OUT_RAMP_UP --> OUT_ERROR : spi_fault_detected
+  OUT_RAMP_DOWN --> OUT_ERROR : spi_fault_detected
+
+  OUT_ERROR --> OUT_IDLE : user_recover\n/ reinit_hw or restart_app
+}
+
+READY --> OUT_REGION : (parallel region)\noutput control always available
+
+%% ============================
+%% V/f mode control states
+%% ============================
+state "V/F" as VF_REGION {
+  direction TB
+
+  VF_ENABLED : vf_enable=true\nvmax = decide_vmax(freq)
+  VF_DISABLED : vf_enable=false\nvmax = fixed_vmax
+
+  VF_ENABLED --> VF_DISABLED : toggle_vf(false)\n/ set_vf_params(false,...)\n/ set_vmax_fixed(vmax)
+  VF_DISABLED --> VF_ENABLED : toggle_vf(true)\n/ set_vf_params(true,fbase,vbase,vboost)
+
+  VF_ENABLED --> VF_ENABLED : press_apply_vf\n/ set_vf_params(true,fbase,vbase,vboost)
+  VF_DISABLED --> VF_DISABLED : change_fixed_vmax\n/ set_vmax_fixed(vmax)\n(only when vf disabled)
+
+  note right of VF_ENABLED
+    Internal rule:
+    - SineDacThread recomputes tables only when
+      |v_req - v_applied| >= VF_REBUILD_DELTA_V
+  end note
+}
+
+READY --> VF_REGION : (parallel region)\nVF control always available
+
+%% ============================
+%% Capture control states
+%% ============================
+state "CAPTURE" as CAP_REGION {
+  direction TB
+
+  CAP_IDLE : cap_enable=false\ncap_data empty/previous
+  CAP_CAPTURING : cap_enable=true\ncap_data collecting
+  CAP_READY_TO_SHOW : cap_enable=false\ncap_data available
+  CAP_SAVING : writing csv
+  CAP_VIEWING : wave plot window opened
+  CAP_ERROR : save/show failed
+
+  CAP_IDLE --> CAP_CAPTURING : press_capture_start\n/ start_capture()
+  CAP_CAPTURING --> CAP_READY_TO_SHOW : press_capture_stop_show\n/ data=stop_capture()
+
+  %% auto-save branch (when stop_show called)
+  CAP_READY_TO_SHOW --> CAP_SAVING : [auto_save==true]\n/ save_trace_csv()
+  CAP_SAVING --> CAP_VIEWING : save_ok\n/ open(WavePlotWindow)
+  CAP_SAVING --> CAP_ERROR : save_fail\n/ showerror
+
+  %% no auto-save branch
+  CAP_READY_TO_SHOW --> CAP_VIEWING : [auto_save==false]\n/ open(WavePlotWindow)
+
+  %% user can start new capture even after show (overwrites cap_data)
+  CAP_VIEWING --> CAP_CAPTURING : press_capture_start\n/ start_capture()
+  CAP_READY_TO_SHOW --> CAP_CAPTURING : press_capture_start\n/ start_capture()
+  CAP_ERROR --> CAP_CAPTURING : press_capture_start\n/ start_capture()
+
+  %% protection
+  CAP_IDLE --> CAP_IDLE : press_capture_stop_show\n/ showwarning(no data)
+  CAP_CAPTURING --> CAP_CAPTURING : press_capture_start\n/ (ignore or restart)\n(note: define behavior)
+}
+
+READY --> CAP_REGION : (parallel region)\ncapture independent of output
+
+%% =======================================
+%% Global: close / shutdown transitions
+%% =======================================
+READY --> SHUTDOWN : window_close
+state SHUTDOWN {
+  [*] --> STOP_ALL : on_close\nDiBank.close()\nSineDacThread.close()
+  STOP_ALL --> [*] : destroy()
+}
+
+%% =======================================
+%% Notes / invariants (system-wide rules)
+%% =======================================
+note top of READY
+  Invariant: UI event loop runs (Tk mainloop).
+  Periodic: status label updates via get_status() every 100ms.
+end note
+
+note bottom of OUT_REGION
+  Output safety rule:
+  - If eff_freq <= 0 or enable_output==false => force DAC codes = 0 (0V).
+  - SPI exceptions are caught; consider adding explicit fault latch later.
+end note
+
+note bottom of CAP_REGION
+  Capture rule:
+  - Capture is decimated: CAPTURE_HZ ~= FS_HZ / int(FS_HZ / CAPTURE_HZ)
+  - Saved rows: (elapsed_us, di_byte, dacA_code, dacB_code, dacW_code?)
+end note
+
+```

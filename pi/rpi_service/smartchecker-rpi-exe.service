@@ -1,0 +1,21 @@
+
+[Unit]
+Description=SmartChecker RPi Agent (exe)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yaskawa
+WorkingDirectory=/home/yaskawa/smartchecker-speckit
+# Make sure ExecStartPre runs the updater which will `git pull` and build the exe if needed
+ExecStartPre=/bin/bash /home/yaskawa/smartchecker-speckit/pi/rpi_service/setup_andbuild.sh
+# Optional pre-start check of PC connectivity (reads PC_HOST, PC_PORT env vars)
+ExecStartPre=/bin/bash /home/yaskawa/smartchecker-speckit/pi/rpi_service/check_pc_connection.sh || true
+# If the built binary exists, run it
+ExecStart=/home/yaskawa/smartchecker-speckit/dist/smartchecker-runner
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

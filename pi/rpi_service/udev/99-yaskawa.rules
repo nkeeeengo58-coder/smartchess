@@ -1,0 +1,9 @@
+# UDEV rule for YASKAWA inverter used by SmartChecker
+# Install: copy to /etc/udev/rules.d/99-yaskawa.rules on the Raspberry Pi
+# This creates a stable symlink and sets group/permissions for serial access.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="137c", ATTRS{idProduct}=="0402", \
+  SYMLINK+="smartchecker-inverter", GROUP="dialout", MODE="0660"
+
+# Note: Many systems already provide /dev/serial/by-id/ links. This rule
+# provides an additional stable name and explicitly sets GROUP/MODE. Adjust
+# idVendor/idProduct if your hardware IDs differ.
